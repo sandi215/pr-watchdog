@@ -1,0 +1,6 @@
+.env
+node_modules/
+runs/
+tmp/
+STOP
+.DS_Store
