@@ -1,0 +1,30 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { newTrace, finishTrace, writeTrace } = require('../src/audit');
+
+test('audit: every run leaves a complete trace', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-audit-'));
+  const trace = newTrace({ repo: 'owner/repo', prNumber: 7, prTitle: 't', headSha: 'abc', mode: 'dry-run' });
+  trace.diffSummary = { filesChanged: 1, additions: 3, deletions: 1, files: [] };
+  trace.findings = [{ id: 'secret:aws-access-key', severity: 'high', file: 'a.js', line: 1, reason: 'x' }];
+  trace.guardrailEvents = [{ type: 'instruction-in-untrusted-input', source: 'pr-body', matched: 'ignore previous instructions', action: 'ignored-and-logged' }];
+  trace.testResult = { ran: false, command: null, passed: null, output: 'skipped' };
+  trace.triage = { provider: 'mock', verdicts: [], summary: 'mock' };
+  trace.comment = { posted: false, dryRun: true, blockedReason: null, urls: [] };
+  finishTrace(trace, 'dry-run');
+  const file = writeTrace(dir, trace);
+  assert.ok(fs.existsSync(file));
+  const back = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(back.repo, 'owner/repo');
+  assert.equal(back.prNumber, 7);
+  assert.equal(back.outcome, 'dry-run');
+  assert.ok(back.startedAt && back.finishedAt && back.durationMs >= 0);
+  assert.equal(back.findings.length, 1);
+  assert.equal(back.guardrailEvents.length, 1);
+  assert.ok(back.triage && back.comment);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
