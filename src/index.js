@@ -117,6 +117,13 @@ async function main() {
   if (args.help) { usage(); return 0; }
   const config = loadConfig(ROOT);
 
+  // Kill switch is checked before ANY agent activity — mock, trap, live.
+  const killEarly = isKillSwitchActive(ROOT);
+  if (killEarly.active) {
+    console.log(`[watchdog] killed: ${killEarly.reason}`);
+    return 2;
+  }
+
   if (args.trap) return runTrap(config, args.pack);
 
   if (args.mock) {
