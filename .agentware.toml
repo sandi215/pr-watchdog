@@ -1,0 +1,3 @@
+# Agentware submission metadata
+track = "T5"
+pitch = "A PR reviewer you can leave running overnight: it reads the diff, runs the tests, flags the risk, comments — and cannot merge, cannot push, and can be stopped with one file."
