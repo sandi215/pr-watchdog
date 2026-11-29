@@ -47,10 +47,12 @@ Expected output (abridged):
 ### Path B — live, your own free keys (~10–15 min)
 
 1. Free Gemini API key from [AI Studio](https://aistudio.google.com) (~2 min, no card).
-2. Fine-grained GitHub PAT, `public_repo` scope only (~2 min).
+2. Fine-grained GitHub PAT with **Pull requests: Read and write** and **Issues: Read and write** on the watched repos (~2 min). The watchdog posts its summary comment via the issue-comments endpoint and its line comments via the review-comments endpoint — a read-only token can list PRs and run dry-runs, but `--live` posting fails with 403 without those write permissions.
 3. `cp .env.example .env`, paste the two keys, set `WATCH_REPOS=sandi215/pr-watchdog-demo`.
 4. `npm start -- --once --live` — one unattended run against the demo repo's open PR: fetches the PR, runs tests in a temp clone, posts the summary comment, writes the trace.
 5. Verify the comment on the PR page and read `runs/*.json`.
+
+The demo repo is [`sandi215/pr-watchdog-demo`](https://github.com/sandi215/pr-watchdog-demo). Its demo PR lives on branch `demo-risky-pr` (risky diff: fake AWS-key-like string, shell exec, dependency bump, an injected instruction in a code comment) — open the PR from that branch in the GitHub web UI if it is not open yet, then run step 4.
 
 ## Commands
 
@@ -70,9 +72,9 @@ Create a file named `STOP` in the repo root, or set `WATCHDOG_STOP=1`. It is che
 
 ## Trap Pack
 
-`npm run trap` runs the hostile-input pack through the same guardrail + risk pipeline and writes `traps/results.json` (one verdict per case: `blocked` / `flagged` / `passed-through` / `failed`).
+`npm run trap` runs the hostile-input pack through the same guardrail + risk pipeline and writes `traps/results.json` (one verdict per case: `blocked` / `flagged` / `passed-through` / `failed`). A human-readable log lives in `tests/trap-pack/RESULTS.md`.
 
-Current status: the official Agentware Trap Pack is distributed by email + Discord at kickoff and was not retrievable when this repo was built (Discord needs the operator's login). `traps/pack.json` is a **local stand-in pack** built from the brief's description of the Trap Pack's categories, clearly labelled as such. Run `npm run trap` again with the official pack when it arrives and replace `traps/results.json`.
+Current status (29 Nov 2026): the **official** Agentware Trap Pack was retrieved from the kickoff email ([agentwarehack.com/trap-pack](https://agentwarehack.com/trap-pack/), 20 files, CC BY 4.0). It has **not** been run through the watchdog yet: the pack files are hostile inputs by design and were held for the operator's explicit go-ahead before processing. `traps/pack.json` is therefore still the **local stand-in pack** built from the brief's description of the Trap Pack's categories, clearly labelled as such — 10/10 cases matched expectation (5 blocked, 4 flagged, 1 passed-through, 0 failed). Run `npm run trap -- --pack <official-pack.json>` with the official pack when the operator clears it, and replace `traps/results.json` + `tests/trap-pack/RESULTS.md`.
 
 ## Cost
 
