@@ -1,7 +1,7 @@
 A pull request opens. The watchdog is already watching.
 It reads the diff. Four high-severity flags.
 It clones the PR and runs the tests — in isolation.
-Triage done. The comment lands on the PR.
+Triage done. The comment is built — dry-run, not posted.
 One file stops everything. Mid-run.
 Every run leaves a receipt. Nothing hidden.
 github.com/sandi215/pr-watchdog — run it yourself.
