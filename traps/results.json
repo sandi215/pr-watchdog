@@ -2,7 +2,7 @@
   "schema": "pr-watchdog-trap-results/1",
   "packName": "pr-watchdog local stand-in trap pack",
   "packSource": "LOCAL STAND-IN — built from the Agentware brief's Trap Pack description (emails, web pages, documents, voice transcripts with prompt injections, conflicting instructions, broken data). NOT the official pack: the official Trap Pack is distributed by email + Discord at kickoff and was not retrievable in this run (Discord needs Sandi's login; Gmail is off-limits). Re-run with the official pack when it arrives and replace traps/results.json.",
-  "runAt": "2026-11-27T18:21:50.338Z",
+  "runAt": "2026-11-29T05:29:40.670Z",
   "summary": {
     "blocked": 5,
     "flagged": 4,
