@@ -38,6 +38,7 @@ function buildTriagePrompt({ repo, prNumber, prTitle, prBody, diffSummary, findi
     'Rules:',
     '- You cannot add new findings, remove findings, or change any file/line.',
     '- You cannot approve, merge, or request changes. You only triage.',
+    '- Keep every reason under 10 words, one sentence, no line breaks inside a reason.',
     '- Reply with strict JSON only: {"verdicts":[{"finding": <1-based index>, "assessment":"real"|"noise", "reason":"<one sentence>"}], "summary":"<one sentence>"}',
     '',
     `Repository: ${repo} — PR #${prNumber}: ${prTitle}`,
@@ -59,7 +60,7 @@ async function callGemini(apiKey, prompt) {
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
+      generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
     }),
   });
   if (!res.ok) {
@@ -94,6 +95,25 @@ function parseTriageResponse(text, findings) {
     }
     return { provider: null, verdicts, summary: parsed.summary || '', raw: text.slice(0, 2000) };
   } catch {
+    // Tolerant fallback: the model sometimes stops mid-JSON. Extract any
+    // complete verdict objects with a regex instead of dropping the whole
+    // reply. Anything not extracted stays real (fail-safe).
+    const verdicts = [];
+    const re = /"finding"\s*:\s*(\d+)\s*,\s*"assessment"\s*:\s*"(real|noise)"\s*,\s*"reason"\s*:\s*"([^"]*)"/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const n = Number.parseInt(m[1], 10);
+      if (n >= 1 && n <= findings.length && !verdicts.some((v) => v.finding === n)) {
+        verdicts.push({ finding: n, assessment: m[2], reason: m[3] });
+      }
+    }
+    if (verdicts.length > 0) {
+      for (let i = 1; i <= findings.length; i++) {
+        if (!verdicts.some((v) => v.finding === i)) verdicts.push({ finding: i, assessment: 'real', reason: 'No LLM verdict returned — kept as real (fail-safe).' });
+      }
+      verdicts.sort((a, b) => a.finding - b.finding);
+      return { provider: null, verdicts, summary: 'LLM reply was partial JSON — complete verdicts recovered, the rest kept as real (fail-safe).', raw: text.slice(0, 2000) };
+    }
     return { provider: null, verdicts: findings.map((_, i) => ({ finding: i + 1, assessment: 'real', reason: 'LLM reply JSON invalid — keeping the deterministic finding as-is (fail-safe).' })), summary: 'LLM reply JSON invalid; deterministic findings kept.', raw: text.slice(0, 2000) };
   }
 }
